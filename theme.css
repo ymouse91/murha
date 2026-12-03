@@ -3,7 +3,7 @@
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline-color:#159eaa}
 .topbar{border-bottom:4px solid #d51c28}.brand>.icon{color:#2ab0b5}.brand-bang{color:#ed2631}.top-subtitle{color:#e8d7ac}
 .intro{background:#161716}.intro h1 em{color:#eac65c}.intro-story .eyebrow{color:#39bac0}.lead,.intro-facts{color:#e5d9bb}.intro-facts .icon{color:#35b4bb}
-.landscape svg path:first-child{fill:#303933}.landscape svg path:nth-child(2){fill:#317b7c}.landscape svg path:nth-child(3){fill:#e3c36f}.landscape svg path:last-child{fill:#161716}
+.case-landscape{height:auto;aspect-ratio:700/180;opacity:1}.case-landscape svg{display:block;width:100%;height:auto}.case-landscape .mist{pointer-events:none}
 .setup-panel{background:#ffefc0;border-top:5px solid #d51c28}.case-label{color:#c51824;border-color:#c51824}.count-options span,.name-field input{background:#fff8e4;border-color:#cbbb8d}.count-options input:checked+span{background:#d51c28;border-color:#d51c28}.primary{background:#d51c28;color:#fff7e2}.primary:hover{background:#b21520}.danger{background:#ba1420}.danger:hover{background:#96101a}.outline{border-color:#a39061}.outline:hover{background:#f0dca4}
 .c0{background:#159da8}.c1{background:#d51c28}.c2{background:#298c47}.c3{background:#222321}
 .seal{background:#f0db9e;border-color:#bfa35d;box-shadow:0 0 0 9px var(--paper),0 0 0 10px #d5bd80}.seal .icon{color:#159da8}.handoff .eyebrow{color:#8f6e2b}.handoff h1 em{color:#c91d27}.folder-choice{background:#f2dfa8;border-color:#cbbb8d}.folder-choice>.icon{color:#9e813f}.folder-choice.selected{background:#f8e9bc;border-color:#d51c28}.type-choice{background:#fff8e4}.type-choice.selected{background:#d4eeee;border-color:#149ca7}.stamp{color:#cc1724}
@@ -114,3 +114,7 @@ button{touch-action:manipulation}
 .game-heading>div:first-child{min-width:0}.game-heading h1{overflow-wrap:break-word}
 .solo-reference-columns>section,.solo-reference-columns p>span{min-width:0}
 .solo-reference-columns small{line-height:1.6}
+
+/* Keep the selected case visible on compact screens too. */
+.intro-story .case-landscape{display:block}
+@media(max-width:900px){.intro-story .case-landscape{max-width:460px;margin-top:18px}}
