@@ -26,13 +26,13 @@ node test/themes.test.cjs
 node test/themes-browser.test.cjs
 ```
 
-Testit tarkistavat teemojen tiedot ja 360 yksinpelitapauksen yksikäsitteisyyden sekä molemmat pelitilat Chromiumilla ja WebKitillä. Selainvarmistus mittaa kaikkien näkyvien nimilappujen tekstirajat, jotta teksti ei leikkaudu tai valu ruudukon ulkopuolelle puhelimen ja iPadin eri näyttökoissa.
+Testit tarkistavat teemojen tiedot ja 540 yksinpelitapauksen yksikäsitteisyyden sekä molemmat pelitilat Chromiumilla ja WebKitillä. Selainvarmistus mittaa kaikkien näkyvien nimilappujen tekstirajat, jotta teksti ei leikkaudu tai valu ruudukon ulkopuolelle puhelimen ja iPadin eri näyttökoissa.
 
 ## Yksinpeli
 
-Valitse aloitusnäkymästä **Yksinpeli**, sitten **Helppo** tai **Perustaso** ja **Uusi yksinpelitapaus**. Jos moninpeli on kesken, yläpalkin **Valitse pelitila** -painike avaa valinnan. Kummallakin pelitilalla on erillinen tallennus, joten niiden välillä voi vaihtaa menettämättä edistymistä.
+Valitse aloitusnäkymästä **Yksinpeli**, sitten **Helppo**, **Tavallinen** tai **Vaikea** ja **Uusi yksinpelitapaus**. Jos moninpeli on kesken, yläpalkin **Valitse pelitila** -painike avaa valinnan. Kummallakin pelitilalla on erillinen tallennus, joten niiden välillä voi vaihtaa menettämättä edistymistä.
 
-Jokaisella epäillyllä on eri ase ja eri paikka. Kaikki vihjeet ovat tosia. Helppo taso käyttää suoria myönteisiä ja kielteisiä vihjeitä, perustaso voi lisätä joko–tai-ehtoja. Rikosvihje kertoo murhassa käytetyn aseen tai tapahtumapaikan, jonka kautta syyllinen tunnistetaan.
+Jokaisella epäillyllä on eri ase ja eri paikka. Kaikki vihjeet ovat tosia. Helppo taso käyttää tasapainoisesti suoria myönteisiä ja kielteisiä vihjeitä. Tavallinen lisää kahden paikan poissulkuja, eri paikan vihjeitä ja epäsuoria yhteyksiä. Vaikea lisää ehtovihjeitä ja täsmälleen toinen -väitteitä. Joko–tai-vihjeitä on enintään yksi tapausta kohti. Ehtovihje tarkoittaa loogista seurausta: epätosi alkuosa ei rajoita loppuosaa. Kaikki vihjeet ovat tarpeellisia täydellisen ratkaisun löytämiseen. Rikosvihje kertoo murhassa käytetyn aseen tai tapahtumapaikan, jonka kautta syyllinen tunnistetaan.
 
 Vihjeiden sanamuodot vaihtelevat: esine esimerkiksi löytyi, havaittiin tai oli kätkettynä, ja henkilö nähtiin tai vietti tapahtumahetken paikassa. Muotoilu valitaan deterministisesti tapaustunnuksen ja vihjeen perusteella, joten sama vihje ei vaihdu näkymää tai sivua päivitettäessä. Muotoilu ei muuta vihjeen loogista ehtoa. Paikkojen löytömuodot ja monikolliset esineet, kuten juhlasakset, taivutetaan erikseen. `node test/wording.test.cjs` tarkistaa vaihtelun ja muotojen pysyvyyden kaikissa kuudessa teemassa.
 

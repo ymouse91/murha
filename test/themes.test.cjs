@@ -6,7 +6,7 @@ for(const t of M.THEMES){
   assert.equal(items.length,4);assert.equal(new Set(items.map(x=>x.name)).size,4);
   for(const item of items){assert.ok(item.icon);assert.ok(item.short);if(type==='suspect'){assert.ok(!people.has(item.name));people.add(item.name)}if(type==='place'){assert.ok(!places.has(item.name));places.add(item.name)}if(type==='weapon'){assert.ok(item.object&&item.part)}if(type==='place')assert.ok(item.inside);}
  }
- for(const level of ['easy','normal'])for(let seed=0;seed<30;seed++){
+ for(const level of ['easy','normal','hard'])for(let seed=0;seed<30;seed++){
   const solo=S.create({themeId:t.id,level,seed});assert.equal(solo.themeId,t.id);assert.equal(solo.title,t.title);assert.equal(S.solutions(solo.clues).length,1);
   const fullText=solo.clues.map(clue=>S.describe(clue,t.id)).join(' ')+S.crimeText(solo);
   if(t.id!=='sumulahti')assert.ok(!/Kaarlo Korpela|Sinikka Salonen|Kuusirannan|Sumulahden/.test(fullText),'wrong catalog in '+t.id);
@@ -21,4 +21,4 @@ for(const t of M.THEMES){
  const guilty=multi.folders.findIndex(x=>x.verdict===1),a=multi.folders[guilty];assert.equal(M.accuse(multi,guilty,a.suspect,a.weapon,a.place),true);assert.ok(multi.logs[0].text.includes(c.SUSPECTS[a.suspect].name));
 }
 assert.equal(M.SUSPECTS[0].name,'Kaarlo Korpela');assert.equal(M.forTheme(undefined).theme.id,'sumulahti');
-console.log('Themes: all 6 catalogs, 360 unique-solution solo cases, inflected clue names, theme-specific multiplayer logs and wins passed.');
+console.log('Themes: all 6 catalogs, 540 unique-solution solo cases, inflected clue names, theme-specific multiplayer logs and wins passed.');

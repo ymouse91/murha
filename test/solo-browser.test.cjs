@@ -13,8 +13,10 @@ const root=path.resolve(__dirname,'..'),shots=path.join(__dirname,'screenshots')
    const multi=M.create(['Jouko','Aino']);const stored=JSON.stringify(multi);
    await page.evaluate(s=>{localStorage.setItem('murha-save-v1',s);localStorage.setItem('murha-active-mode','menu')},stored);await page.reload();
    await page.locator('[data-action="setup-mode"][data-value="solo"]').tap();
-   await page.locator('#solo-setup-form [name="level"]').selectOption('normal');
+   await page.locator('#solo-setup-form [name="level"]').selectOption('hard');
    await page.getByRole('button',{name:'Uusi yksinpelitapaus',exact:true}).tap();
+   assert.match(await page.locator('.solo-level').innerText(),/Vaikea/);
+   const generated=JSON.parse(await page.evaluate(()=>localStorage.getItem('murha-solo-v1')));assert.equal(generated.level,'hard');assert.ok(generated.clues.some(c=>c.kind==='xor'));assert.ok(generated.clues.some(c=>c.kind==='implies'));
    assert.equal(await page.locator('.solo-screen').count(),1);
    assert.ok(await page.locator('.solo-clues li').count()>2);
    await page.locator('[data-action="solo-clue"]').first().tap();assert.equal(await page.locator('[data-action="solo-clue"]').first().getAttribute('aria-pressed'),'true');

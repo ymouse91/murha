@@ -1,5 +1,12 @@
 const assert=require('node:assert/strict'),M=require('../engine.js'),S=require('../solo-engine.js');
 const cases=[
+ {kind:'notTwo',a:'suspect',b:'place',x:0,values:[0,1]},
+ {kind:'notTwo',a:'weapon',b:'place',x:3,values:[0,1]},
+ {kind:'separate',suspect:0,weapon:0},
+ {kind:'indirect',form:'person',suspect:0,weapon:0},
+ {kind:'indirect',form:'place',place:0,weapon:0},
+ {kind:'xor',left:{kind:'pair',a:'suspect',b:'weapon',x:0,y:0,yes:true},right:{kind:'pair',a:'place',b:'suspect',x:0,y:0,yes:true}},
+ {kind:'implies',left:{kind:'pair',a:'suspect',b:'weapon',x:0,y:0,yes:true},right:{kind:'pair',a:'place',b:'suspect',x:0,y:0,yes:true}},
  {kind:'together',suspect:0,weapon:0,place:0},
  {kind:'pair',a:'suspect',b:'weapon',x:0,y:0,yes:true},
  {kind:'pair',a:'suspect',b:'weapon',x:0,y:0,yes:false},
@@ -19,7 +26,7 @@ for(const t of M.THEMES){
    const text=S.describe(c,t.id,seed);forms.add(text);
    assert.equal(text,S.describe(c,t.id,seed));assert.ok(!text.includes('undefined'));assert.ok(text.endsWith('.'));
   }
-  assert.ok(forms.size>=4,`Not enough variations: ${t.id} ${JSON.stringify(c)}`);
+  assert.ok(forms.size>=(['xor','implies'].includes(c.kind)?1:4),`Not enough variations: ${t.id} ${JSON.stringify(c)}`);
   assert.equal(JSON.stringify(c),before,'text formatting mutated the clue');
  }
 }
@@ -36,4 +43,4 @@ assert.ok(scissorsForms.includes('Avajaisten juhlasakset löytyivät valtuustosa
 assert.ok(scissorsForms.includes('Avajaisten juhlasakset olivat kätkettyinä valtuustosalissa.'));
 const negatives=Array.from({length:100},(_,seed)=>S.describe({...scissors,yes:false},'kunta',seed));
 assert.ok(negatives.some(s=>s.includes('eivät olleet')));assert.ok(negatives.some(s=>s.includes('etteivät avajaisten juhlasakset olleet')));
-console.log('Wording: 10 clue forms × 6 themes × 100 seeds; varied, deterministic, non-mutating text; elative locations and plural scissors passed.');
+console.log('Wording: 17 clue forms × 6 themes × 100 seeds; varied, deterministic, non-mutating text; elative locations and plural scissors passed.');

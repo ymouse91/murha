@@ -6,14 +6,67 @@
  function rng(seed){let n=seed>>>0;return()=>{n+=0x6D2B79F5;let t=n;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
  function shuffle(a,random){const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;}
  function value(model,a,x,b){if(a==='suspect')return model[b][x];const suspect=model[a].indexOf(x);return b==='suspect'?suspect:model[b][suspect];}
- function holds(model,c){if(c.kind==='together')return model.place[c.suspect]===c.place&&value(model,'weapon',c.weapon,'place')===c.place;const v=value(model,c.a,c.x,c.b);return c.kind==='either'?c.values.includes(v):(v===c.y)===c.yes;}
+ function holds(model,c){
+  if(c.kind==='together')return model.place[c.suspect]===c.place&&value(model,'weapon',c.weapon,'place')===c.place;
+  if(c.kind==='separate')return model.place[c.suspect]!==value(model,'weapon',c.weapon,'place');
+  if(c.kind==='indirect')return c.form==='person'?model.weapon[c.suspect]===c.weapon:value(model,'place',c.place,'weapon')===c.weapon;
+  if(c.kind==='xor')return holds(model,c.left)!==holds(model,c.right);
+  if(c.kind==='implies')return !holds(model,c.left)||holds(model,c.right);
+  const v=value(model,c.a,c.x,c.b);
+  if(c.kind==='notTwo')return !c.values.includes(v);
+  return c.kind==='either'?c.values.includes(v):(v===c.y)===c.yes;
+ }
  function solutions(clues){return MODELS.filter(model=>clues.every(c=>holds(model,c)));}
  function describe(c,themeId,seed=0){
   const C=M.forTheme(themeId);
   // Wording is stable across renders/reloads, but varies by case and clue.
   let style=2166136261;
-  for(const char of JSON.stringify([seed,C.theme.id,c.kind,c.a,c.b,c.x,c.y,c.yes,c.values,c.suspect,c.weapon,c.place]))style=Math.imul(style^char.charCodeAt(0),16777619)>>>0;
+  for(const char of JSON.stringify([seed,C.theme.id,c]))style=Math.imul(style^char.charCodeAt(0),16777619)>>>0;
   const pick=variants=>variants[style%variants.length];
+  const statement=atom=>{
+   if(atom.a==='suspect'&&atom.b==='weapon')return `${C.SUSPECTS[atom.x].name} toi mukanaan ${C.WEAPONS[atom.y].object}`;
+   if(atom.a==='weapon')return `${C.WEAPONS[atom.x].name} ${C.WEAPONS[atom.x].plural?'olivat':'oli'} ${C.PLACES[atom.y].inside}`;
+   return `${C.SUSPECTS[atom.y].name} oli ${C.PLACES[atom.x].inside}`;
+  };
+  if(c.kind==='xor')return `Näistä väitteistä täsmälleen toinen on tosi: ”${statement(c.left)}”; ”${statement(c.right)}”.`;
+  if(c.kind==='implies')return `Ehtovihje: jos väite ”${statement(c.left)}” on tosi, myös väite ”${statement(c.right)}” on tosi.`;
+  if(c.kind==='notTwo'){
+   const subject=c.a==='suspect'?C.SUSPECTS[c.x]:C.WEAPONS[c.x],p0=C.PLACES[c.values[0]],p1=C.PLACES[c.values[1]],notWas=subject.plural?'eivät olleet':'ei ollut',nor=subject.plural?'eivätkä':'eikä';
+   return pick([
+    `${subject.name} ${notWas} ${p0.inside} ${nor} ${p1.inside}.`,
+    `Kaksi paikkaa suljettiin pois: ${subject.name} ${notWas} ${p0.inside} ${nor} ${p1.inside}.`,
+    `Tutkinta varmisti kaksi poissulkua: ${subject.name} ${notWas} ${p0.inside} ${nor} ${p1.inside}.`,
+    `Varma tieto: ${subject.name} ${notWas} ${p0.inside} ${nor} ${p1.inside}.`
+   ]);
+  }
+  if(c.kind==='separate'){
+   const person=C.SUSPECTS[c.suspect].name,w=C.WEAPONS[c.weapon];
+   return pick([
+    `${person} ja ${w.name.toLowerCase()} olivat eri paikoissa.`,
+    `${person} ei ollut samassa paikassa kuin ${w.name.toLowerCase()}.`,
+    `Havainnot sijoittavat nämä eri paikkoihin: ${person} ja ${w.name.toLowerCase()}.`,
+    `Tutkinta varmisti: ${person} ja ${w.name.toLowerCase()} olivat eri paikoissa.`
+   ]);
+  }
+  if(c.kind==='indirect'){
+   const w=C.WEAPONS[c.weapon];
+   if(c.form==='person'){
+    const person=C.SUSPECTS[c.suspect].name;
+    return pick([
+     `${person} nähtiin samassa paikassa kuin ${w.name.toLowerCase()}.`,
+     `${person} oli siellä, mistä ${w.name.toLowerCase()} löydettiin.`,
+     `${w.name} löydettiin samasta paikasta, jossa ${person} oli.`,
+     `Tutkinta yhdisti paikan kautta nämä kaksi: ${person} ja ${w.name.toLowerCase()}. Henkilön ja esineen tapahtumapaikka oli sama.`
+    ]);
+   }
+   const p=C.PLACES[c.place];
+   return pick([
+    `Henkilö, joka oli ${p.inside}, toi mukanaan ${w.object}.`,
+    `${p.inside} nähty henkilö kantoi mukanaan ${w.object}.`,
+    `${w.name} ${w.plural?'olivat':'oli'} sen henkilön mukana, joka nähtiin ${p.inside}.`,
+    `Paikka yhdisti henkilön ja esineen: ${p.inside} ollut henkilö toi mukanaan ${w.object}.`
+   ]);
+  }
   if(c.kind==='together'){
    const person=C.SUSPECTS[c.suspect].name,w=C.WEAPONS[c.weapon],p=C.PLACES[c.place];
    return pick([
@@ -97,34 +150,61 @@
  function create(options={}){
   const seed=options.seed===undefined?(typeof crypto!=='undefined'&&crypto.getRandomValues?crypto.getRandomValues(new Uint32Array(1))[0]:Math.floor(Math.random()*4294967296)):options.seed>>>0;
   const theme=M.getTheme(options.themeId);
-  const random=rng(seed),level=options.level==='easy'?'easy':'normal';
+  const random=rng(seed),level=['easy','normal','hard'].includes(options.level)?options.level:'normal';
   const target=MODELS[Math.floor(random()*MODELS.length)],culprit=Math.floor(random()*4);
   const candidates=[];
   for(const [a,b] of M.PAIRS)for(let x=0;x<4;x++)for(let y=0;y<4;y++){
    const yes=value(target,a,x,b)===y;
    candidates.push({kind:'pair',a,b,x,y,yes});
   }
-  if(level==='normal')for(const [a,b] of [['suspect','weapon'],['suspect','place'],['weapon','place']])for(let x=0;x<4;x++){
+  if(level!=='easy')for(const [a,b] of [['suspect','weapon'],['suspect','place'],['weapon','place']])for(let x=0;x<4;x++){
    const correct=value(target,a,x,b);
    for(let other=0;other<4;other++)if(other!==correct)candidates.push({kind:'either',a,b,x,values:shuffle([correct,other],random)});
   }
-  if(level==='normal')for(let suspect=0;suspect<4;suspect++)candidates.push({kind:'together',suspect,weapon:target.weapon[suspect],place:target.place[suspect]});
+  if(level!=='easy')for(let suspect=0;suspect<4;suspect++)candidates.push({kind:'together',suspect,weapon:target.weapon[suspect],place:target.place[suspect]});
+  if(level!=='easy'){
+   for(const a of ['suspect','weapon'])for(let x=0;x<4;x++){
+    const excluded=[0,1,2,3].filter(y=>value(target,a,x,'place')!==y);
+    for(let i=0;i<3;i++)candidates.push({kind:'notTwo',a,b:'place',x,values:excluded.filter((_,j)=>i!==j)});
+   }
+   for(let suspect=0;suspect<4;suspect++)for(let weapon=0;weapon<4;weapon++){
+    if(target.weapon[suspect]!==weapon)candidates.push({kind:'separate',suspect,weapon});
+    else candidates.push({kind:'indirect',form:'person',suspect,weapon});
+   }
+   for(let weapon=0;weapon<4;weapon++)candidates.push({kind:'indirect',form:'place',weapon,place:value(target,'weapon',weapon,'place')});
+  }
+  if(level==='hard'){
+   const atoms=candidates.filter(c=>c.kind==='pair').map(c=>({...c,yes:true}));
+   const truths=atoms.filter(c=>holds(target,c)),falsehoods=atoms.filter(c=>!holds(target,c));
+   for(const left of shuffle(truths,random))for(const right of shuffle(falsehoods,random).slice(0,4))candidates.push({kind:'xor',left,right});
+   for(const left of atoms){
+    const rights=holds(target,left)?truths:falsehoods;
+    for(const right of shuffle(rights.filter(r=>r.a!==left.a||r.x!==left.x||r.y!==left.y),random).slice(0,2)){
+     const c={kind:'implies',left,right};
+     if(MODELS.some(model=>!holds(model,c)))candidates.push(c);
+    }
+   }
+  }
   const family=c=>c.kind==='pair'?(c.yes?'positive':'negative'):c.kind;
-  const count=cs=>cs.reduce((n,c)=>{n[family(c)]++;return n;},{positive:0,negative:0,either:0,together:0});
-  // Select clue families deliberately: raw candidate counts heavily favour exclusions
-  // and either/or clues. Limit compound clues and favour a balanced final case file.
-  const wantTogether=level==='normal',wantEither=level==='normal'&&random()<.5;
+  const count=cs=>cs.reduce((n,c)=>{n[family(c)]++;return n;},{positive:0,negative:0,either:0,together:0,notTwo:0,separate:0,indirect:0,xor:0,implies:0});
+  // Each case uses a small selection of clue families, rather than letting the
+  // much larger pools of disjunctions and compound statements dominate the file.
+  const extras=shuffle(['notTwo','separate','indirect','either'],random);
+  const wanted=level==='easy'?[]:level==='hard'?['xor','implies',extras[0]]:['together',extras[0],extras[1]];
   let clues=[],bestScore=Infinity;
-  for(let attempt=0;attempt<32;attempt++){
+  for(let attempt=0;attempt<64;attempt++){
    let remaining=MODELS,chosen=[];
    const pool=shuffle(candidates,random);
    while(remaining.length>1){
-    const n=count(chosen),available=pool.filter(c=>!chosen.includes(c)&&(family(c)!=='either'||(wantEither&&n.either<1))&&(family(c)!=='together'||n.together<1));
-    const groups=shuffle(['positive','negative',...(wantTogether?['together']:[]),...(wantEither?['either']:[])],random);
-    groups.sort((a,b)=>n[a]-n[b]);
+    const n=count(chosen),groups=shuffle(['positive','negative',...wanted],random);
+    groups.sort((a,b)=>{
+     const priority=g=>level==='hard'&&['xor','implies'].includes(g)&&!n[g]?-1:n[g];
+     return priority(a)-priority(b);
+    });
     let found=false;
     for(const group of groups){
-     for(const c of available.filter(c=>family(c)===group)){
+     if(!['positive','negative'].includes(group)&&n[group]>=1)continue;
+     for(const c of pool.filter(c=>family(c)===group&&!chosen.includes(c))){
       const next=remaining.filter(model=>holds(model,c));
       if(next.length<remaining.length){chosen.push(c);remaining=next;found=true;break;}
      }
@@ -132,9 +212,9 @@
     }
     if(!found)throw Error('Vihjeiden muodostaminen epäonnistui.');
    }
-   // Keep all clues meaningful, including both parts of a shared-location clue.
    for(let i=chosen.length-1;i>=0;i--){const without=chosen.filter((_,j)=>j!==i);if(solutions(without).length===1)chosen=without;}
-   const n=count(chosen),score=100*(!n.positive+!n.negative)+10*Math.abs(n.positive-n.negative)+20*(wantTogether&&!n.together)+2*(wantEither&&!n.either);
+   const n=count(chosen),missing=wanted.filter(g=>!n[g]).length;
+   const score=100*(!n.positive+!n.negative)+10*Math.abs(n.positive-n.negative)+20*missing;
    if(score<bestScore){clues=chosen;bestScore=score;}
    if(score===0)break;
   }
