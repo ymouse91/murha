@@ -3,6 +3,7 @@ const perms=a=>a.length?a.flatMap((v,i)=>perms(a.filter((_,j)=>i!==j)).map(p=>[v
 const p=perms([0,1,2,3]);
 const candidates=p.flatMap(weapon=>p.map(place=>({weapon,place})));
 function independentMatch(model,c){
+ if(c.kind==='together')return model.place[c.suspect]===c.place&&model.place[model.weapon.indexOf(c.weapon)]===c.place;
  const assignments=[0,1,2,3].map(s=>({suspect:s,weapon:model.weapon[s],place:model.place[s]}));
  const row=assignments.find(row=>row[c.a]===c.x);
  return c.kind==='either'?c.values.some(v=>v===row[c.b]):(row[c.b]===c.y)===c.yes;
@@ -16,6 +17,8 @@ for(const level of ['easy','normal'])for(let seed=0;seed<200;seed++){
  assert.ok(s.clues.length>=3&&s.clues.length<=20);
  s.clues.forEach(c=>{assert.equal(typeof S.describe(c),'string');assert.ok(S.describe(c).length>20)});
  for(let i=0;i<s.clues.length;i++)assert.ok(candidates.filter(m=>s.clues.every((c,j)=>j===i||independentMatch(m,c))).length>1,'redundant clue');
+ const counts={positive:0,negative:0,either:0,together:0};s.clues.forEach(c=>counts[c.kind==='pair'?(c.yes?'positive':'negative'):c.kind]++);
+ assert.ok(counts.positive>=1&&counts.negative>=1);assert.ok(Math.abs(counts.positive-counts.negative)<=1);assert.ok(counts.either<=1);assert.ok(counts.together<=1);if(level==='normal')assert.equal(counts.together,1);
  const answer=S.answer(s);
  assert.equal(valid[0][s.crime.type][answer.suspect],s.crime.value);
  assert.equal(S.solutions(s.clues).length,1);
@@ -28,7 +31,7 @@ for(const level of ['easy','normal'])for(let seed=0;seed<200;seed++){
  assert.equal(S.accuse(s,answer),true);assert.equal(s.phase,'solved');assert.equal(s.attempts,2);
  assert.throws(()=>S.hint(s));
 }
-assert.ok(eitherCases>80,'Normal mode should regularly contain either/or reasoning');
+assert.ok(eitherCases>20&&eitherCases<150,'Either/or clues should be occasional');
 const a=S.create({seed:321,level:'normal'}),b=S.create({seed:321,level:'normal'});
 assert.deepEqual(a.clues,b.clues);assert.deepEqual(a.solution,b.solution);assert.deepEqual(a.crime,b.crime);
 const all=S.create({seed:3});all.notes=S.matrix(all);assert.equal(S.hint(all),null);

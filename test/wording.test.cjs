@@ -1,5 +1,6 @@
 const assert=require('node:assert/strict'),M=require('../engine.js'),S=require('../solo-engine.js');
 const cases=[
+ {kind:'together',suspect:0,weapon:0,place:0},
  {kind:'pair',a:'suspect',b:'weapon',x:0,y:0,yes:true},
  {kind:'pair',a:'suspect',b:'weapon',x:0,y:0,yes:false},
  {kind:'pair',a:'weapon',b:'place',x:0,y:0,yes:true},
@@ -35,4 +36,4 @@ assert.ok(scissorsForms.includes('Avajaisten juhlasakset löytyivät valtuustosa
 assert.ok(scissorsForms.includes('Avajaisten juhlasakset olivat kätkettyinä valtuustosalissa.'));
 const negatives=Array.from({length:100},(_,seed)=>S.describe({...scissors,yes:false},'kunta',seed));
 assert.ok(negatives.some(s=>s.includes('eivät olleet')));assert.ok(negatives.some(s=>s.includes('etteivät avajaisten juhlasakset olleet')));
-console.log('Wording: 9 clue forms × 6 themes × 100 seeds; varied, deterministic, non-mutating text; elative locations and plural scissors passed.');
+console.log('Wording: 10 clue forms × 6 themes × 100 seeds; varied, deterministic, non-mutating text; elative locations and plural scissors passed.');

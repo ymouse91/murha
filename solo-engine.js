@@ -6,14 +6,23 @@
  function rng(seed){let n=seed>>>0;return()=>{n+=0x6D2B79F5;let t=n;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
  function shuffle(a,random){const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;}
  function value(model,a,x,b){if(a==='suspect')return model[b][x];const suspect=model[a].indexOf(x);return b==='suspect'?suspect:model[b][suspect];}
- function holds(model,c){const v=value(model,c.a,c.x,c.b);return c.kind==='either'?c.values.includes(v):(v===c.y)===c.yes;}
+ function holds(model,c){if(c.kind==='together')return model.place[c.suspect]===c.place&&value(model,'weapon',c.weapon,'place')===c.place;const v=value(model,c.a,c.x,c.b);return c.kind==='either'?c.values.includes(v):(v===c.y)===c.yes;}
  function solutions(clues){return MODELS.filter(model=>clues.every(c=>holds(model,c)));}
  function describe(c,themeId,seed=0){
   const C=M.forTheme(themeId);
   // Wording is stable across renders/reloads, but varies by case and clue.
   let style=2166136261;
-  for(const char of JSON.stringify([seed,C.theme.id,c.kind,c.a,c.b,c.x,c.y,c.yes,c.values]))style=Math.imul(style^char.charCodeAt(0),16777619)>>>0;
+  for(const char of JSON.stringify([seed,C.theme.id,c.kind,c.a,c.b,c.x,c.y,c.yes,c.values,c.suspect,c.weapon,c.place]))style=Math.imul(style^char.charCodeAt(0),16777619)>>>0;
   const pick=variants=>variants[style%variants.length];
+  if(c.kind==='together'){
+   const person=C.SUSPECTS[c.suspect].name,w=C.WEAPONS[c.weapon],p=C.PLACES[c.place];
+   return pick([
+    `${person} ja ${w.name.toLowerCase()} olivat molemmat ${p.inside}.`,
+    `${person} nähtiin ${p.inside}. Samasta paikasta löydettiin ${w.name.toLowerCase()}.`,
+    `Kaksi havaintoa samasta paikasta: ${person} ja ${w.name.toLowerCase()} olivat ${p.inside}.`,
+    `${person} oli ${p.inside}, ja myös ${w.name.toLowerCase()} löydettiin sieltä.`
+   ]);
+  }
   if(c.kind==='either'){
    if(c.a==='suspect'&&c.b==='weapon'){
     const person=C.SUSPECTS[c.x].name,w0=C.WEAPONS[c.values[0]],w1=C.WEAPONS[c.values[1]];
@@ -99,15 +108,37 @@
    const correct=value(target,a,x,b);
    for(let other=0;other<4;other++)if(other!==correct)candidates.push({kind:'either',a,b,x,values:shuffle([correct,other],random)});
   }
-  // Every clue is true of target. Keep only clues which narrow the candidate set.
-  let remaining=MODELS,clues=[];
-  for(const c of shuffle(candidates,random)){
-   const next=remaining.filter(model=>holds(model,c));
-   if(next.length<remaining.length){clues.push(c);remaining=next;}
-   if(remaining.length===1)break;
+  if(level==='normal')for(let suspect=0;suspect<4;suspect++)candidates.push({kind:'together',suspect,weapon:target.weapon[suspect],place:target.place[suspect]});
+  const family=c=>c.kind==='pair'?(c.yes?'positive':'negative'):c.kind;
+  const count=cs=>cs.reduce((n,c)=>{n[family(c)]++;return n;},{positive:0,negative:0,either:0,together:0});
+  // Select clue families deliberately: raw candidate counts heavily favour exclusions
+  // and either/or clues. Limit compound clues and favour a balanced final case file.
+  const wantTogether=level==='normal',wantEither=level==='normal'&&random()<.5;
+  let clues=[],bestScore=Infinity;
+  for(let attempt=0;attempt<32;attempt++){
+   let remaining=MODELS,chosen=[];
+   const pool=shuffle(candidates,random);
+   while(remaining.length>1){
+    const n=count(chosen),available=pool.filter(c=>!chosen.includes(c)&&(family(c)!=='either'||(wantEither&&n.either<1))&&(family(c)!=='together'||n.together<1));
+    const groups=shuffle(['positive','negative',...(wantTogether?['together']:[]),...(wantEither?['either']:[])],random);
+    groups.sort((a,b)=>n[a]-n[b]);
+    let found=false;
+    for(const group of groups){
+     for(const c of available.filter(c=>family(c)===group)){
+      const next=remaining.filter(model=>holds(model,c));
+      if(next.length<remaining.length){chosen.push(c);remaining=next;found=true;break;}
+     }
+     if(found)break;
+    }
+    if(!found)throw Error('Vihjeiden muodostaminen epäonnistui.');
+   }
+   // Keep all clues meaningful, including both parts of a shared-location clue.
+   for(let i=chosen.length-1;i>=0;i--){const without=chosen.filter((_,j)=>j!==i);if(solutions(without).length===1)chosen=without;}
+   const n=count(chosen),score=100*(!n.positive+!n.negative)+10*Math.abs(n.positive-n.negative)+20*(wantTogether&&!n.together)+2*(wantEither&&!n.either);
+   if(score<bestScore){clues=chosen;bestScore=score;}
+   if(score===0)break;
   }
-  // Remove redundant clues, so the player has a compact, meaningful case file.
-  for(let i=clues.length-1;i>=0;i--){const without=clues.filter((_,j)=>j!==i);if(solutions(without).length===1)clues=without;}
+  clues=shuffle(clues,random);
   if(solutions(clues).length!==1)throw Error('Tapauksen yksikäsitteisyyttä ei voitu varmistaa.');
   const crimeType=random()<.5?'weapon':'place';
   const crime={type:crimeType,value:target[crimeType][culprit]};
