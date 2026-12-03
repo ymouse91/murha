@@ -1,0 +1,9 @@
+node_modules/
+_site/
+test/screenshots/
+*.log
+.env
+.env.*
+*.pem
+.DS_Store
+Thumbs.db

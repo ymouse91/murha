@@ -1,0 +1,38 @@
+const assert=require('node:assert/strict'),M=require('../engine.js'),S=require('../solo-engine.js');
+const cases=[
+ {kind:'pair',a:'suspect',b:'weapon',x:0,y:0,yes:true},
+ {kind:'pair',a:'suspect',b:'weapon',x:0,y:0,yes:false},
+ {kind:'pair',a:'weapon',b:'place',x:0,y:0,yes:true},
+ {kind:'pair',a:'weapon',b:'place',x:0,y:0,yes:false},
+ {kind:'pair',a:'place',b:'suspect',x:0,y:0,yes:true},
+ {kind:'pair',a:'place',b:'suspect',x:0,y:0,yes:false},
+ {kind:'either',a:'suspect',b:'weapon',x:0,values:[0,1]},
+ {kind:'either',a:'suspect',b:'place',x:0,values:[0,1]},
+ {kind:'either',a:'weapon',b:'place',x:0,values:[0,1]}
+];
+for(const t of M.THEMES){
+ for(const p of t.places)assert.ok(p.from);
+ for(const c of cases){
+  const before=JSON.stringify(c),forms=new Set();
+  for(let seed=0;seed<100;seed++){
+   const text=S.describe(c,t.id,seed);forms.add(text);
+   assert.equal(text,S.describe(c,t.id,seed));assert.ok(!text.includes('undefined'));assert.ok(text.endsWith('.'));
+  }
+  assert.ok(forms.size>=4,`Not enough variations: ${t.id} ${JSON.stringify(c)}`);
+  assert.equal(JSON.stringify(c),before,'text formatting mutated the clue');
+ }
+}
+const axe={kind:'pair',a:'weapon',b:'place',x:2,y:0,yes:true};
+const axeForms=Array.from({length:100},(_,seed)=>S.describe(axe,'sumulahti',seed));
+assert.ok(axeForms.includes('Halkomakirves löytyi Kuusirannan savusaunasta.'));
+assert.ok(axeForms.includes('Halkomakirves oli kätkettynä Kuusirannan savusaunassa.'));
+const person={kind:'pair',a:'place',b:'suspect',x:0,y:0,yes:true};
+const personForms=Array.from({length:100},(_,seed)=>S.describe(person,'sumulahti',seed));
+assert.ok(personForms.includes('Kaarlo Korpela nähtiin Kuusirannan savusaunassa.'));
+const scissors={kind:'pair',a:'weapon',b:'place',x:3,y:0,yes:true};
+const scissorsForms=Array.from({length:100},(_,seed)=>S.describe(scissors,'kunta',seed));
+assert.ok(scissorsForms.includes('Avajaisten juhlasakset löytyivät valtuustosalista.'));
+assert.ok(scissorsForms.includes('Avajaisten juhlasakset olivat kätkettyinä valtuustosalissa.'));
+const negatives=Array.from({length:100},(_,seed)=>S.describe({...scissors,yes:false},'kunta',seed));
+assert.ok(negatives.some(s=>s.includes('eivät olleet')));assert.ok(negatives.some(s=>s.includes('etteivät avajaisten juhlasakset olleet')));
+console.log('Wording: 9 clue forms × 6 themes × 100 seeds; varied, deterministic, non-mutating text; elative locations and plural scissors passed.');

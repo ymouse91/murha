@@ -1,0 +1,7 @@
+{
+  "name": "murha",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Suomalainen murhamysteeri kahdesta neljään pelaajalle, asennettava PWA",
+  "scripts": { "start": "node server.js", "test": "node test/engine.test.cjs", "test:browser": "node test/browser.test.cjs" }
+}
