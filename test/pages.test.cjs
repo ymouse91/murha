@@ -16,7 +16,7 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.web
   await page.goto('http://127.0.0.1:8886/murha/');
   await page.locator('[data-action="setup-mode"][data-value="solo"]').click();await page.locator('#theme-choice').selectOption('taloyhtio');await page.getByRole('button',{name:'Uusi yksinpelitapaus',exact:true}).click();
   assert.equal(await page.locator('.game-heading h1').innerText(),'Taloyhtiön viimeinen kokous');
-  const sw=await page.evaluate(async()=>{const r=await navigator.serviceWorker.ready;return {scope:r.scope,files:await caches.keys()}});assert.equal(sw.scope,'http://127.0.0.1:8886/murha/');assert.ok(sw.files.includes('murha-v16'));
+  const sw=await page.evaluate(async()=>{const r=await navigator.serviceWorker.ready;return {scope:r.scope,files:await caches.keys()}});assert.equal(sw.scope,'http://127.0.0.1:8886/murha/');assert.ok(sw.files.includes('murha-v17'));
   await page.waitForFunction(()=>!!navigator.serviceWorker.controller);await context.setOffline(true);await page.reload();assert.equal(await page.locator('.game-heading h1').innerText(),'Taloyhtiön viimeinen kokous');
   assert.deepEqual(errors,[]);assert.deepEqual(failed,[]);await browser.close();browser=null;console.log('Pages package: /murha/ subpath, assets, themed solo game, service-worker scope and offline reload passed.');
  }finally{if(browser)await browser.close();await new Promise(ok=>server.close(ok))}

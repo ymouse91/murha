@@ -176,7 +176,6 @@
   if(level==='hard'){
    const atoms=candidates.filter(c=>c.kind==='pair').map(c=>({...c,yes:true}));
    const truths=atoms.filter(c=>holds(target,c)),falsehoods=atoms.filter(c=>!holds(target,c));
-   for(const left of shuffle(truths,random))for(const right of shuffle(falsehoods,random).slice(0,4))candidates.push({kind:'xor',left,right});
    for(const left of atoms){
     const rights=holds(target,left)?truths:falsehoods;
     for(const right of shuffle(rights.filter(r=>r.a!==left.a||r.x!==left.x||r.y!==left.y),random).slice(0,2)){
@@ -185,20 +184,36 @@
     }
    }
   }
+  // A hard clue must not collapse because one other clue already settles an
+  // embedded statement. Compare meanings, so paraphrases and bijection-based
+  // exclusions are caught too, not just identical pair objects.
+  const modelCache=new WeakMap(),shortcutCache=new WeakMap();
+  const modelsFor=c=>{if(!modelCache.has(c))modelCache.set(c,MODELS.filter(m=>holds(m,c)));return modelCache.get(c);};
+  const compound=c=>c.kind==='xor'||c.kind==='implies';
+  const settles=(source,atom)=>{
+   let cache=shortcutCache.get(source);if(!cache){cache=new WeakMap();shortcutCache.set(source,cache);}
+   if(!cache.has(atom)){
+    const models=modelsFor(source),first=holds(models[0],atom);
+    cache.set(atom,models.every(m=>holds(m,atom)===first));
+   }
+   return cache.get(atom);
+  };
+  const shortcut=(complex,source)=>compound(complex)&&(settles(source,complex.left)||settles(source,complex.right));
+  const compatible=(c,cs)=>!shortcut(c,c)&&cs.every(other=>!shortcut(c,other)&&!shortcut(other,c));
   const family=c=>c.kind==='pair'?(c.yes?'positive':'negative'):c.kind;
   const count=cs=>cs.reduce((n,c)=>{n[family(c)]++;return n;},{positive:0,negative:0,either:0,together:0,notTwo:0,separate:0,indirect:0,xor:0,implies:0});
   // Each case uses a small selection of clue families, rather than letting the
   // much larger pools of disjunctions and compound statements dominate the file.
   const extras=shuffle(['notTwo','separate','indirect','either'],random);
-  const wanted=level==='easy'?[]:level==='hard'?['xor','implies',extras[0]]:['together',extras[0],extras[1]];
+  const wanted=level==='easy'?[]:level==='hard'?['implies',extras[0],extras[1]]:['together',extras[0],extras[1]];
   let clues=[],bestScore=Infinity;
-  for(let attempt=0;attempt<64;attempt++){
-   let remaining=MODELS,chosen=[];
+  for(let attempt=0;attempt<128;attempt++){
+   let remaining=MODELS,chosen=[],stuck=false;
    const pool=shuffle(candidates,random);
    while(remaining.length>1){
     const n=count(chosen),groups=shuffle(['positive','negative',...wanted],random);
     groups.sort((a,b)=>{
-     const priority=g=>level==='hard'&&['xor','implies'].includes(g)&&!n[g]?-1:n[g];
+     const priority=g=>level==='hard'&&g==='implies'&&!n[g]?-1:n[g];
      return priority(a)-priority(b);
     });
     let found=false;
@@ -206,12 +221,13 @@
      if(!['positive','negative'].includes(group)&&n[group]>=1)continue;
      for(const c of pool.filter(c=>family(c)===group&&!chosen.includes(c))){
       const next=remaining.filter(model=>holds(model,c));
-      if(next.length<remaining.length){chosen.push(c);remaining=next;found=true;break;}
+      if(next.length<remaining.length&&compatible(c,chosen)){chosen.push(c);remaining=next;found=true;break;}
      }
      if(found)break;
     }
-    if(!found)throw Error('Vihjeiden muodostaminen epäonnistui.');
+    if(!found){stuck=true;break;}
    }
+   if(stuck)continue;
    for(let i=chosen.length-1;i>=0;i--){const without=chosen.filter((_,j)=>j!==i);if(solutions(without).length===1)chosen=without;}
    const n=count(chosen),missing=wanted.filter(g=>!n[g]).length;
    const score=100*(!n.positive+!n.negative)+10*Math.abs(n.positive-n.negative)+20*missing;

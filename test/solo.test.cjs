@@ -37,7 +37,16 @@ for(const level of ['easy','normal','hard'])for(let seed=0;seed<200;seed++){
  s.clues.forEach(c=>{observed.add(c.kind);assert.equal(typeof S.describe(c),'string');assert.ok(S.describe(c).length>20)});
  for(let i=0;i<s.clues.length;i++)assert.ok(candidates.filter(m=>s.clues.every((c,j)=>j===i||independentMatch(m,c))).length>1,'redundant clue');
  const counts={positive:0,negative:0,either:0,together:0,notTwo:0,separate:0,indirect:0,xor:0,implies:0};s.clues.forEach(c=>counts[c.kind==='pair'?(c.yes?'positive':'negative'):c.kind]++);
- assert.ok(counts.positive>=1&&counts.negative>=1);assert.ok(Math.abs(counts.positive-counts.negative)<=1);assert.ok(counts.either<=1);assert.ok(counts.together<=1);if(level==='normal')assert.equal(counts.together,1);if(level==='hard'){assert.equal(counts.xor,1);assert.equal(counts.implies,1);}
+ assert.ok(counts.positive>=1&&counts.negative>=1);assert.ok(Math.abs(counts.positive-counts.negative)<=1);assert.ok(counts.either<=1);assert.ok(counts.together<=1);if(level==='normal')assert.equal(counts.together,1);if(level==='hard'){assert.equal(counts.xor,0);assert.equal(counts.implies,1);}
+ assert.ok(s.clues.every(c=>c.kind!=='xor'),'Removed clue type in new case');
+ for(const c of s.clues.filter(c=>c.kind==='implies'))for(const atom of [c.left,c.right]){
+  // Check semantics independently: no single clue, including the condition
+  // itself, may establish or rule out either embedded statement by itself.
+  for(const other of s.clues){
+   const possible=candidates.filter(m=>independentMatch(m,other));
+   assert.equal(new Set(possible.map(m=>independentMatch(m,atom))).size,2,'Condition bypassed by a single clue');
+  }
+ }
  const answer=S.answer(s);
  assert.equal(valid[0][s.crime.type][answer.suspect],s.crime.value);
  assert.equal(S.solutions(s.clues).length,1);
@@ -51,7 +60,7 @@ for(const level of ['easy','normal','hard'])for(let seed=0;seed<200;seed++){
  assert.throws(()=>S.hint(s));
 }
 assert.ok(eitherCases>20&&eitherCases<150,'Either/or clues should be occasional');
-for(const kind of ['pair','either','together','notTwo','separate','indirect','xor','implies'])assert.ok(observed.has(kind),kind);
+for(const kind of ['pair','either','together','notTwo','separate','indirect','implies'])assert.ok(observed.has(kind),kind);
 const a=S.create({seed:321,level:'normal'}),b=S.create({seed:321,level:'normal'});
 assert.deepEqual(a.clues,b.clues);assert.deepEqual(a.solution,b.solution);assert.deepEqual(a.crime,b.crime);
 const all=S.create({seed:3});all.notes=S.matrix(all);assert.equal(S.hint(all),null);
