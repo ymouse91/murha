@@ -5,6 +5,28 @@ function fixture(n = 2) {
   s.folders = [0, 1, 2, 3].map(i => ({ suspect: i, weapon: i, place: i, verdict: i === 2 ? 1 : 0 }));
   return s;
 }
+// Starting folders belong to distinct players, including after save/reload.
+for (const n of [2,3,4]) {
+ let setup=fixture(n);const order=[2,0,3,1];
+ for(let turn=0;turn<n;turn++){
+  const before=JSON.stringify(setup);
+  for(const reserved of order.slice(0,turn))assert.throws(()=>M.initial(setup,reserved,['suspect','weapon']),/jo valinnut/);
+  for(const invalid of [-1,4,0.5,null])assert.throws(()=>M.initial(setup,invalid,['suspect','weapon']));
+  assert.equal(JSON.stringify(setup),before,'Rejected selection changed the game');
+  M.initial(setup,order[turn],['suspect','weapon']);
+  assert.equal(setup.players[turn].initialFolder,order[turn]);
+  setup=JSON.parse(JSON.stringify(setup));M.next(setup);
+ }
+ assert.equal(setup.phase,'turn');assert.equal(new Set(M.initialFolders(setup)).size,n);
+ // The reservation only limits setup; later investigation may revisit a folder.
+ assert.doesNotThrow(()=>M.read(setup,0,order[1],'place'));
+}
+const legacySetup=fixture(3);M.initial(legacySetup,2,['suspect','place']);M.next(legacySetup);
+legacySetup.players.forEach(p=>delete p.initialFolder);
+assert.deepEqual(M.initialFolders(legacySetup),[2]);
+assert.throws(()=>M.initial(legacySetup,2,['suspect','weapon']),/jo valinnut/);
+M.initial(legacySetup,0,['suspect','weapon']);M.next(legacySetup);
+assert.deepEqual(M.initialFolders(legacySetup),[2,0]);
 const s = fixture();
 assert.equal(s.deck.length, 12);
 assert.equal(s.deck.filter(c => c.kind === 'wild').length, 6);

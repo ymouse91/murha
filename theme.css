@@ -118,3 +118,5 @@ button{touch-action:manipulation}
 /* Keep the selected case visible on compact screens too. */
 .intro-story .case-landscape{display:block}
 @media(max-width:900px){.intro-story .case-landscape{max-width:460px;margin-top:18px}}
+
+.folder-choice:disabled{opacity:.45;border-style:dashed;box-shadow:none}

@@ -1,4 +1,4 @@
-const CACHE = 'murha-v17';
+const CACHE = 'murha-v18';
 const ASSETS = ['./', './index.html', './style.css', './theme.css', './engine.js', './themes.js', './app.js', './solo-engine.js', './solo-ui.js', './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', event => { event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS))); self.skipWaiting(); });
 self.addEventListener('activate', event => { event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('murha-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

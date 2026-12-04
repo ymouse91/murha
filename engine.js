@@ -38,7 +38,7 @@
     const columns = [shuffle([0, 1, 2, 3]), shuffle([0, 1, 2, 3]), shuffle([0, 1, 2, 3]), shuffle([1, 0, 0, 0])];
     return { version: 1, themeId: T.get(options.themeId).id, gridVersion: 2, rulesVersion: 2, aids: !!options.aids, id: Date.now(), phase: 'initial', turn: 0, round: 1,
       folders: Array.from({ length: 4 }, (_, i) => Object.fromEntries(TYPES.map((t, j) => [t, columns[j][i]]))),
-      players: names.map((name, i) => ({ name: name.trim().slice(0, 24) || 'Etsivä ' + (i + 1), seen: Array.from({ length: 4 }, () => ({})), notes: blankGrid(), memo: '', eliminated: false })),
+      players: names.map((name, i) => ({ name: name.trim().slice(0, 24) || 'Etsivä ' + (i + 1), initialFolder: null, seen: Array.from({ length: 4 }, () => ({})), notes: blankGrid(), memo: '', eliminated: false })),
       board: blankGrid(), deck: shuffle(DISCOVERY), discards: [], pending: null, logs: [], winner: null };
   }
   function read(s, player, folder, type) {
@@ -55,9 +55,24 @@
     s.gridVersion = 2;
     return s;
   }
+  function initialFolders(s) {
+    return s.players.flatMap((p, i) => {
+      if (Number.isInteger(p.initialFolder)) return [p.initialFolder];
+      // Older saves did not record the choice. During setup, the two seen
+      // cards identify each completed player's starting folder unambiguously.
+      if (s.phase.startsWith('initial') && (i < s.turn || (i === s.turn && s.phase === 'initial-done'))) {
+        const folder = p.seen.findIndex(cards => TYPES.slice(0, 3).filter(t => Object.hasOwn(cards, t)).length >= 2);
+        if (folder >= 0) return [folder];
+      }
+      return [];
+    });
+  }
   function initial(s, folder, types) {
     if (s.phase !== 'initial' || types.length !== 2 || new Set(types).size !== 2 || types.some(t => !TYPES.slice(0, 3).includes(t))) throw Error('Valitse kaksi eri todistetyyppiä.');
+    if (!Number.isInteger(folder) || folder < 0 || folder > 3) throw Error('Valitse todistekansio.');
+    if (initialFolders(s).includes(folder)) throw Error('Toinen etsivä on jo valinnut tämän aloituskansion. Valitse vapaa kansio.');
     types.forEach(t => read(s, s.turn, folder, t));
+    s.players[s.turn].initialFolder = folder;
     s.phase = 'initial-done';
   }
   function matrix(columns) {
@@ -160,6 +175,6 @@
     } else throw Error('Viimeistele vuoro ensin.');
   }
   function forTheme(id) { const theme = T.get(id); return { ...api, theme, SUSPECTS: theme.suspects, WEAPONS: theme.weapons, PLACES: theme.places, ITEMS: { ...ITEMS, suspect: theme.suspects, weapon: theme.weapons, place: theme.places } }; }
-  const api = { theme: BASE_THEME, THEMES: T.list, getTheme: T.get, forTheme, TYPES, LABELS, SUSPECTS, WEAPONS, PLACES, ITEMS, PAIRS, DISCOVERY, create, migrate, initial, read, knowledge, publicKnowledge, share, deduct, finishDeductions, peek, reveal, accuse, next, blankGrid, matrix };
+  const api = { theme: BASE_THEME, THEMES: T.list, getTheme: T.get, forTheme, TYPES, LABELS, SUSPECTS, WEAPONS, PLACES, ITEMS, PAIRS, DISCOVERY, create, migrate, initialFolders, initial, read, knowledge, publicKnowledge, share, deduct, finishDeductions, peek, reveal, accuse, next, blankGrid, matrix };
   return api;
 });
