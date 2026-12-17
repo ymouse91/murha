@@ -193,3 +193,5 @@ button{touch-action:manipulation}
 .solo-workspace .grid-panel[data-row-type="suspect"] .row-label,.solo-workspace .grid-panel[data-column-type="suspect"] .column-label{color:#087d89}
 .solo-workspace .grid-panel[data-row-type="weapon"] .row-label,.solo-workspace .grid-panel[data-column-type="weapon"] .column-label{color:#b71924}
 .solo-workspace .grid-panel[data-row-type="place"] .row-label,.solo-workspace .grid-panel[data-column-type="place"] .column-label{color:#267b38}
+
+.solo-statements{margin-top:20px;padding-top:16px;border-top:2px solid #cbbb8d}.solo-statements h3{font-family:var(--serif);font-size:22px;font-weight:400;margin:0 0 8px}.solo-statements .clue-toggle strong{color:var(--ink)}

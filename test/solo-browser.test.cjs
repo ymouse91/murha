@@ -16,7 +16,8 @@ const root=path.resolve(__dirname,'..'),shots=path.join(__dirname,'screenshots')
    await page.locator('#solo-setup-form [name="level"]').selectOption('hard');
    await page.getByRole('button',{name:'Uusi yksinpelitapaus',exact:true}).tap();
    assert.match(await page.locator('.solo-level').innerText(),/Vaikea/);
-   const generated=JSON.parse(await page.evaluate(()=>localStorage.getItem('murha-solo-v1')));assert.equal(generated.level,'hard');assert.ok(generated.clues.every(c=>c.kind!=='xor'));assert.ok(generated.clues.filter(c=>c.kind==='attribute').length>=2);
+   const generated=JSON.parse(await page.evaluate(()=>localStorage.getItem('murha-solo-v1')));assert.equal(generated.level,'hard');assert.ok(generated.clues.every(c=>c.kind!=='xor'));assert.equal(generated.statements.length,4);assert.equal(await page.locator('[data-action="solo-statement"]').count(),4);
+   await page.locator('[data-action="solo-statement"]').first().tap();assert.equal(await page.locator('[data-action="solo-statement"]').first().getAttribute('aria-pressed'),'true');
    assert.equal(await page.locator('.solo-screen').count(),1);
    assert.ok(await page.locator('.solo-clues li').count()>2);
    await page.locator('[data-action="solo-clue"]').first().tap();assert.equal(await page.locator('[data-action="solo-clue"]').first().getAttribute('aria-pressed'),'true');
@@ -24,7 +25,8 @@ const root=path.resolve(__dirname,'..'),shots=path.join(__dirname,'screenshots')
    let s=JSON.parse(await page.evaluate(()=>localStorage.getItem('murha-solo-v1')));assert.equal(s.notes[0][0],false);
    await page.locator('#solo-memo').fill('Puukko ei ollut laiturilla.');
    await page.locator('#solo-accuse-form [name="suspect"]').selectOption('2');
-   const wording=await page.locator('.solo-clues .clue-toggle>span:last-child').allTextContents(); const seed=s.seed;await page.reload(); assert.deepEqual(await page.locator('.solo-clues .clue-toggle>span:last-child').allTextContents(),wording,'wording changed on reload');
+   const wording=await page.locator('.solo-clue-panel .clue-toggle>span:last-child').allTextContents(); const seed=s.seed;await page.reload(); assert.deepEqual(await page.locator('.solo-clue-panel .clue-toggle>span:last-child').allTextContents(),wording,'wording changed on reload');
+   assert.equal(await page.locator('[data-action="solo-statement"]').first().getAttribute('aria-pressed'),'true');
    assert.equal(await page.locator('.solo-screen').count(),1);assert.equal(await page.locator('#solo-memo').inputValue(),'Puukko ei ollut laiturilla.');
    assert.equal(await page.locator('#solo-accuse-form [name="suspect"]').inputValue(),'2');
    s=JSON.parse(await page.evaluate(()=>localStorage.getItem('murha-solo-v1')));assert.equal(s.seed,seed);assert.equal(s.checked[0],true);
@@ -44,6 +46,7 @@ const root=path.resolve(__dirname,'..'),shots=path.join(__dirname,'screenshots')
    await page.getByRole('button',{name:'Esitä syytös',exact:true}).tap();assert.equal(await page.locator('.solo-screen').count(),1);assert.match(await page.locator('.warning').innerText(),/Syytös ei sovi/);
    for(const [type,value]of Object.entries(answer))await page.locator(`#solo-accuse-form [name="${type}"]`).selectOption(String(value));
    await page.getByRole('button',{name:'Esitä syytös',exact:true}).tap();assert.equal(await page.locator('.solo-ending').count(),1);
+   assert.equal(await page.locator('.solo-testimony-solution').count(),1);
    await page.reload();assert.equal(await page.locator('.solo-ending').count(),1);
    assert.equal(await page.evaluate(()=>localStorage.getItem('murha-save-v1')),stored,'solo overwrote multiplayer save');
    await page.getByRole('button',{name:'Uusi yksinpelitapaus',exact:true}).tap();

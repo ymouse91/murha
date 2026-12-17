@@ -65,7 +65,8 @@
   hair:{grey:'Harmaat hiukset',brown:'Ruskeat hiukset',black:'Mustat hiukset',blond:'Vaaleat hiukset'},
   eyes:{blue:'Siniset silmät',brown:'Ruskeat silmät'},
   weight:{light:'Kevyt',medium:'Keskipainoinen',heavy:'Raskas'},
-  material:{metal:'Pääosin metallia',mixed:'Useita materiaaleja'}
+  material:{metal:'Pääosin metallia',mixed:'Useita materiaaleja'},
+  setting:{inside:'Sisätila',outside:'Ulkotila'},lighting:{bright:'Valoisa',dim:'Hämärä'}
  };
  // Attributes belong to each catalog item and stay fixed across generated cases.
  const weights=[['light','heavy','medium','heavy'],['medium','heavy','medium','light'],['heavy','heavy','medium','light'],['medium','heavy','medium','light'],['light','medium','heavy','medium'],['medium','heavy','medium','heavy']];
@@ -74,6 +75,20 @@
   t.suspects.forEach((p,i)=>{p.traits={hand:(i+n)%2?'right':'left',hair:['grey','brown','black','blond'][(i+n)%4],eyes:(i+Math.floor(n/2))%4<2?'blue':'brown'};});
   t.weapons.forEach((w,i)=>{w.traits={weight:weights[n][i],material:materials[n][i]};});
  });
+ const scenes=[
+  [['inside','dim','Kiuas hohkaa lämpöä. Savun tuoksu tarttuu seiniin.','kiukaan lämmössä'],['inside','bright','Kristallikruunu valaisee salia. Lattia narisee jokaisella askeleella.','kristallikruunun alla'],['outside','bright','Veneet kolisevat laituria vasten. Rannassa narisee kiinnitysköysi.','veneköysien vieressä'],['outside','dim','Levysoitin on vaiennut. Tyhjän lavan yllä riippuu värivaloja.','tanssilavan värivalojen alla']],
+  [['inside','bright','Kokouspöydälle on jätetty pino pöytäkirjoja. Kukaan ei tunnusta lukeneensa niitä.','pöytäkirjapinon vieressä'],['inside','bright','Pesukone jyskyttää linkousta. Kuivausnarulla roikkuu yksinäinen sukka.','jyskyttävän pesukoneen vieressä'],['inside','dim','Pyörät nojaavat betoniseinään. Ilmassa haisee ketjuöljy.','ketjuöljyn hajuisessa tilassa'],['inside','dim','Jäteastioiden takainen huoltohuone on täynnä pahvilaatikoita.','pahvilaatikoiden keskellä']],
+  [['outside','bright','Grillistä nousee makkaran tuoksu. Pöydällä on kolme pulloa sinappia.','makkarantuoksuisen grillin vieressä'],['inside','dim','Airot on nostettu seinälle. Kallellaan oleva ovi hankaa lattiaa.','seinälle nostettujen airojen luona'],['inside','bright','Lauteet ovat märät ja kiuas on kylmä. Löylyvuorolista on silti täynnä.','märillä saunanlauteilla'],['outside','dim','Hyttysverkko lepattaa laiturin päässä. Vesi lipoo tolppia.','lepattavan hyttysverkon luona']],
+  [['inside','bright','Valtuutettujen mikrofonit odottavat puhujia. Seinällä on kunnan vaakuna.','kunnan vaakunan alla'],['inside','dim','Mappeja kohoaa lattiasta kattoon. Yhdessä hyllyssä lukee Salaiset, mutta ilman lukkoa.','lattiasta kattoon kohoavien mappien keskellä'],['inside','bright','Kahvinkeitin porisee ja pöydälle on jäänyt kuivakakku.','porisevan kahvinkeittimen vieressä'],['inside','dim','Telineet peittävät keskeneräisen seinän. Avajaisnauha on sentään jo ostettu.','rakennustelineiden keskellä']],
+  [['inside','dim','Hissin moottori jylisee. Seinällä roikkuu huolto-ohje vuodelta 1987.','jylisevän hissimoottorin vieressä'],['inside','bright','Monot odottavat hyllyissä. Tiskillä on palauttamatta jääneiden sauvojen lista.','monohyllyjen välissä'],['inside','bright','Panoraamaikkunasta näkyy rinne. Baaritiskillä odottaa koskematon kaakao.','panoraamaikkunan ääressä'],['inside','dim','Saunanlauteet tuoksuvat katajalle. Kultainen löylykauha on ketjulla kiinni seinässä.','katajantuoksuisilla lauteilla']],
+  [['inside','dim','Nuottitelineet täyttävät huoneen. Nurkassa lepää haitarin kotelo.','nuottitelineiden keskellä'],['inside','bright','Lippurullat ovat järjestyksessä. Kassakone kilisee viimeisen asiakkaan jälkeen.','kilisevän kassakoneen luona'],['inside','dim','Peilin reunaa kiertävät hehkulamput. Tuolille on jäänyt paljettitakki.','paljettitakin vieressä'],['outside','bright','Makkarakattila höyryää. Luukulla odottaa jono, vaikka tanssit ovat jo loppuneet.','höyryävän makkarakattilan vieressä']]
+ ];
+ THEMES.forEach((t,n)=>t.places.forEach((p,i)=>{const [setting,lighting,description,at]=scenes[n][i];p.traits={setting,lighting};p.description=description;p.sceneAt=at;}));
+ // Only actions that clearly identify the listed weapon are used as evidence.
+ const actions={knife:'veisteli kaarnavenettä perintöpuukolla',pan:'kolisteli valurautapannua',axe:'hakkasi halkoja halkomakirveellä',rifle:'puhdisti hirvikivääriä',bucket:'kantoi saunakiulua',wrench:'kiristi pulttia momenttiavaimella',anchor:'nosti ruostunutta ankkuria',scissors:'leikkasi nauhaa juhlasaksilla',mic:'sääti mikrofonijalustaa'};
+ THEMES.forEach(t=>t.weapons.forEach(w=>{if(actions[w.icon])w.action=actions[w.icon];if(w.icon==='pan')w.action='kolisteli '+w.part;if(w.icon==='axe'&&!w.name.toLowerCase().includes('kirves'))w.action='naputteli '+w.part;w.pocket=['knife','scissors'].includes(w.icon);w.portable=['knife','scissors','wrench','shoe','weight','ski'].includes(w.icon);}));
+ const atNames=[['Kaarlolla','Sinikalla','Reijolla','Ailalla'],['Pentillä','Ritvalla','Jormalla','Sylvillä'],['Karilla','Sarilla','Sepolla','Veikolla'],['Tertulla','Harrilla','Pirkolla','Kimmolla'],['Lassella','Sirkalla','Tonilla','Eerolla'],['Tellervolla','Reinolla','Artolla','Marjatalla']];
+ THEMES.forEach((t,n)=>t.suspects.forEach((p,i)=>{p.at=atNames[n][i];}));
  function details(item){return Object.entries(item.traits||{}).map(([key,value])=>TRAITS[key][value]);}
  return {list:THEMES,get,traits:TRAITS,details};
 

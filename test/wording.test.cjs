@@ -58,3 +58,15 @@ for(const t of M.THEMES)for(const yes of [true,false]){
 assert.equal(S.describe({kind:'attribute',a:'place',b:'weapon',x:0,trait:'weight',traitValue:'medium',members:[0,1],yes:true},'sumulahti'),'Kuusirannan savusaunasta löytyi keskipainoinen ase.');
 assert.match(S.describe({kind:'attribute',a:'weapon',b:'suspect',x:3,trait:'eyes',traitValue:'blue',members:[0,1],yes:true},'kunta'),/mukana olivat avajaisten juhlasakset/);
 console.log('Property wording: all themes, both polarities, inflected weights/materials and plural scissors passed.');
+
+const knife={kind:'pair',a:'suspect',b:'weapon',x:0,y:0,yes:true};
+const knifeForms=Array.from({length:300},(_,seed)=>S.describe(knife,'sumulahti',seed));
+for(const fragment of ['taskustaan','rep','veisteli kaarnavenettä','kantamassa','Kaarlolla oli'])assert.ok(knifeForms.some(text=>text.includes(fragment)),fragment);
+const rifle={...knife,y:3};assert.ok(Array.from({length:100},(_,seed)=>S.describe(rifle,'sumulahti',seed)).every(text=>!text.includes('taskustaan')));
+for(const t of M.THEMES)for(let place=0;place<4;place++)for(const a of ['suspect','weapon'])for(const yes of [true,false]){
+ const clue={kind:'scene',a,b:'place',x:0,place,yes};assert.ok(S.describe(clue,t.id).includes(t.places[place].sceneAt));
+}
+console.log('Narrative wording: pocket, backpack, actions, named possession, size-sensitive weapons and all 24 place descriptions passed.');
+
+assert.equal(S.statementText({speaker:0,claim:{kind:'pair',a:'suspect',b:'weapon',x:0,y:0,yes:true}},'sumulahti'),'Toin mukanani perintöpuukon.');
+assert.equal(S.statementText({speaker:0,claim:{kind:'pair',a:'place',b:'suspect',x:0,y:0,yes:false}},'sumulahti'),'En ollut Kuusirannan savusaunassa.');
