@@ -277,6 +277,7 @@ document.addEventListener('keydown', e => {
 });
 // App switch and screen lock hide all private information immediately.
 document.addEventListener('visibilitychange', () => { if (document.hidden && state && state.phase !== 'finished') { unlocked = false; modal = null; render(); } });
+window.MurhaSoloUI.landscape.addEventListener('change', () => { if (soloActive && !showMenu) render(); });
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; render(); });
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
 render();

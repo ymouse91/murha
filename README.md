@@ -42,7 +42,7 @@ Ruudukko ja vapaat muistiinpanot tallentuvat automaattisesti. Vihjeitä voi merk
 
 Tallennusavain on `murha-solo-v1`. Moninpelin `murha-save-v1` säilyy erillisenä. Yksinpelin toiminta ja iPad-näkymät on testattu Chromiumilla ja WebKitillä. Generaattorin testi tarkistaa 600 tapausta myös erillisellä ratkaisujen laskennalla.
 
-Yksinpelin iPad-vaakanäkymässä kolme päättelyruudukkoa muodostavat L:n: kaksi ylhäällä ja kolmas vasemmalla alhaalla. Oikeassa alakulmassa on erikseen vieritettävä vihje- ja ominaisuuspaneeli. Kosketusruudut ovat vähintään 44 × 44 pikseliä. Pystynäkymässä ruudukoita vaihdetaan välilehdillä. `node test/landscape.test.cjs` tarkistaa kaikki kuusi tapausta, suojareunukset, nimilaput ja kosketustoiminnot neljässä vaakanäyttökoossa Chromiumilla ja WebKitillä.
+Yksinpelin iPad-vaakanäkymässä kolme päättelyruudukkoa muodostavat L:n: kaksi ylhäällä ja kolmas vasemmalla alhaalla. Yläruudukoissa epäiltyjen rivit ovat kohdakkain, ja vasemman reunan ruudukoissa aseiden sarakkeet ovat kohdakkain. Esityssuunnan vaihto ei muuta tallennettuja merkintöjä. Oikeassa alakulmassa on erikseen vieritettävä vihje- ja ominaisuuspaneeli. Kosketusruudut ovat vähintään 44 × 44 pikseliä. Pystynäkymässä ruudukoita vaihdetaan välilehdillä. `node test/landscape.test.cjs` tarkistaa kaikki kuusi tapausta, suojareunukset, nimilaput ja kosketustoiminnot neljässä vaakanäyttökoossa Chromiumilla ja WebKitillä.
 
 Yksinpelin testit:
 
