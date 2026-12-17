@@ -10,6 +10,7 @@ function independentMatch(model,c){
  if(c.kind==='together')return model.place[c.suspect]===c.place&&model.place[model.weapon.indexOf(c.weapon)]===c.place;
  const assignments=[0,1,2,3].map(s=>({suspect:s,weapon:model.weapon[s],place:model.place[s]}));
  const row=assignments.find(row=>row[c.a]===c.x);
+ if(c.kind==='attribute')return c.members.includes(row[c.b])===c.yes;
  if(c.kind==='notTwo')return !c.values.includes(row[c.b]);
  return c.kind==='either'?c.values.some(v=>v===row[c.b]):(row[c.b]===c.y)===c.yes;
 }
@@ -36,9 +37,9 @@ for(const level of ['easy','normal','hard'])for(let seed=0;seed<200;seed++){
  assert.ok(s.clues.length>=3&&s.clues.length<=20);
  s.clues.forEach(c=>{observed.add(c.kind);assert.equal(typeof S.describe(c),'string');assert.ok(S.describe(c).length>20)});
  for(let i=0;i<s.clues.length;i++)assert.ok(candidates.filter(m=>s.clues.every((c,j)=>j===i||independentMatch(m,c))).length>1,'redundant clue');
- const counts={positive:0,negative:0,either:0,together:0,notTwo:0,separate:0,indirect:0,xor:0,implies:0};s.clues.forEach(c=>counts[c.kind==='pair'?(c.yes?'positive':'negative'):c.kind]++);
- assert.ok(counts.positive>=1&&counts.negative>=1);assert.ok(Math.abs(counts.positive-counts.negative)<=1);assert.ok(counts.either<=1);assert.ok(counts.together<=1);if(level==='normal')assert.equal(counts.together,1);if(level==='hard'){assert.equal(counts.xor,0);assert.equal(counts.implies,1);}
- assert.ok(s.clues.every(c=>c.kind!=='xor'),'Removed clue type in new case');
+ const counts={positive:0,negative:0,either:0,together:0,notTwo:0,separate:0,indirect:0,xor:0,implies:0,personTrait:0,weaponTrait:0};s.clues.forEach(c=>counts[c.kind==='pair'?(c.yes?'positive':'negative'):c.kind==='attribute'?(c.b==='suspect'?'personTrait':'weaponTrait'):c.kind]++);
+ assert.ok(counts.positive>=1&&counts.negative>=1);assert.ok(Math.abs(counts.positive-counts.negative)<=1);assert.ok(counts.either<=1);assert.ok(counts.together<=1);if(level==='normal')assert.equal(counts.together,1);if(level==='hard'){assert.equal(counts.xor,0);assert.equal(counts.implies,0);assert.equal(counts.personTrait,1);assert.equal(counts.weaponTrait,1);}
+ assert.ok(s.clues.every(c=>c.kind!=='xor'&&c.kind!=='implies'),'Removed clue type in new case');
  for(const c of s.clues.filter(c=>c.kind==='implies'))for(const atom of [c.left,c.right]){
   // Check semantics independently: no single clue, including the condition
   // itself, may establish or rule out either embedded statement by itself.
@@ -60,7 +61,7 @@ for(const level of ['easy','normal','hard'])for(let seed=0;seed<200;seed++){
  assert.throws(()=>S.hint(s));
 }
 assert.ok(eitherCases>20&&eitherCases<150,'Either/or clues should be occasional');
-for(const kind of ['pair','either','together','notTwo','separate','indirect','implies'])assert.ok(observed.has(kind),kind);
+for(const kind of ['pair','either','together','notTwo','separate','indirect','attribute'])assert.ok(observed.has(kind),kind);
 const a=S.create({seed:321,level:'normal'}),b=S.create({seed:321,level:'normal'});
 assert.deepEqual(a.clues,b.clues);assert.deepEqual(a.solution,b.solution);assert.deepEqual(a.crime,b.crime);
 const all=S.create({seed:3});all.notes=S.matrix(all);assert.equal(S.hint(all),null);

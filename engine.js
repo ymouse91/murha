@@ -175,6 +175,6 @@
     } else throw Error('Viimeistele vuoro ensin.');
   }
   function forTheme(id) { const theme = T.get(id); return { ...api, theme, SUSPECTS: theme.suspects, WEAPONS: theme.weapons, PLACES: theme.places, ITEMS: { ...ITEMS, suspect: theme.suspects, weapon: theme.weapons, place: theme.places } }; }
-  const api = { theme: BASE_THEME, THEMES: T.list, getTheme: T.get, forTheme, TYPES, LABELS, SUSPECTS, WEAPONS, PLACES, ITEMS, PAIRS, DISCOVERY, create, migrate, initialFolders, initial, read, knowledge, publicKnowledge, share, deduct, finishDeductions, peek, reveal, accuse, next, blankGrid, matrix };
+  const api = { theme: BASE_THEME, THEMES: T.list, getTheme: T.get, traitDetails: T.details, forTheme, TYPES, LABELS, SUSPECTS, WEAPONS, PLACES, ITEMS, PAIRS, DISCOVERY, create, migrate, initialFolders, initial, read, knowledge, publicKnowledge, share, deduct, finishDeductions, peek, reveal, accuse, next, blankGrid, matrix };
   return api;
 });

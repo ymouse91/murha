@@ -44,3 +44,17 @@ assert.ok(scissorsForms.includes('Avajaisten juhlasakset olivat kätkettyinä va
 const negatives=Array.from({length:100},(_,seed)=>S.describe({...scissors,yes:false},'kunta',seed));
 assert.ok(negatives.some(s=>s.includes('eivät olleet')));assert.ok(negatives.some(s=>s.includes('etteivät avajaisten juhlasakset olleet')));
 console.log('Wording: 17 clue forms × 6 themes × 100 seeds; varied, deterministic, non-mutating text; elative locations and plural scissors passed.');
+
+// Property clues use explicit Finnish inflections, including plural weapons.
+for(const t of M.THEMES)for(const yes of [true,false]){
+ for(const [a,b,x,trait,traitValue] of [
+  ['place','suspect',0,'hand','left'],['weapon','suspect',3,'eyes','blue'],
+  ['place','suspect',0,'hair','grey'],['place','weapon',0,'weight','medium'],
+  ['suspect','weapon',0,'material','metal'],['place','weapon',0,'material','mixed']]){
+  const c={kind:'attribute',a,b,x,trait,traitValue,members:[0,1],yes};
+  const text=S.describe(c,t.id,12);assert.ok(!text.includes('undefined'));assert.ok(text.endsWith('.'));assert.equal(text,S.describe(c,t.id,12));
+ }
+}
+assert.equal(S.describe({kind:'attribute',a:'place',b:'weapon',x:0,trait:'weight',traitValue:'medium',members:[0,1],yes:true},'sumulahti'),'Kuusirannan savusaunasta löytyi keskipainoinen ase.');
+assert.match(S.describe({kind:'attribute',a:'weapon',b:'suspect',x:3,trait:'eyes',traitValue:'blue',members:[0,1],yes:true},'kunta'),/mukana olivat avajaisten juhlasakset/);
+console.log('Property wording: all themes, both polarities, inflected weights/materials and plural scissors passed.');

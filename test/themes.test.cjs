@@ -6,8 +6,16 @@ for(const t of M.THEMES){
   assert.equal(items.length,4);assert.equal(new Set(items.map(x=>x.name)).size,4);
   for(const item of items){assert.ok(item.icon);assert.ok(item.short);if(type==='suspect'){assert.ok(!people.has(item.name));people.add(item.name)}if(type==='place'){assert.ok(!places.has(item.name));places.add(item.name)}if(type==='weapon'){assert.ok(item.object&&item.part)}if(type==='place')assert.ok(item.inside);}
  }
+ for(const person of c.SUSPECTS){assert.equal(M.traitDetails(person).length,3);assert.ok(person.traits.hand&&person.traits.hair&&person.traits.eyes);}
+ for(const weapon of c.WEAPONS){assert.equal(M.traitDetails(weapon).length,2);assert.ok(weapon.traits.weight&&weapon.traits.material);}
  for(const level of ['easy','normal','hard'])for(let seed=0;seed<30;seed++){
   const solo=S.create({themeId:t.id,level,seed});assert.equal(solo.themeId,t.id);assert.equal(solo.title,t.title);assert.equal(S.solutions(solo.clues).length,1);
+  for(const clue of solo.clues.filter(c=>c.kind==='attribute')){
+   const members=c.ITEMS[clue.b].flatMap((item,i)=>item.traits[clue.trait]===clue.traitValue?[i]:[]);
+   assert.deepEqual(clue.members,members,'attribute does not match displayed cards');
+   assert.ok(members.length>0&&members.length<4);
+   if(level==='hard')assert.equal(members.length,2,'Hard traits must leave two candidates');
+  }
   const fullText=solo.clues.map(clue=>S.describe(clue,t.id)).join(' ')+S.crimeText(solo);
   if(t.id!=='sumulahti')assert.ok(!/Kaarlo Korpela|Sinikka Salonen|Kuusirannan|Sumulahden/.test(fullText),'wrong catalog in '+t.id);
   assert.ok(c.SUSPECTS.some(x=>fullText.includes(x.name)));

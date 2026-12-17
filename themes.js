@@ -60,5 +60,21 @@
   koivulava:['orkesterin takahuoneesta','lippukassan kopista','pukuhuoneesta','makkarakioskista']
  };
  THEMES.forEach(t=>{t.places.forEach((p,i)=>{p.from=placeFrom[t.id][i];});t.weapons.forEach(w=>{w.plural=/sakset$/i.test(w.name);});});
- return {list:THEMES,get};
+ const TRAITS={
+  hand:{left:'Vasenkätinen',right:'Oikeakätinen'},
+  hair:{grey:'Harmaat hiukset',brown:'Ruskeat hiukset',black:'Mustat hiukset',blond:'Vaaleat hiukset'},
+  eyes:{blue:'Siniset silmät',brown:'Ruskeat silmät'},
+  weight:{light:'Kevyt',medium:'Keskipainoinen',heavy:'Raskas'},
+  material:{metal:'Pääosin metallia',mixed:'Useita materiaaleja'}
+ };
+ // Attributes belong to each catalog item and stay fixed across generated cases.
+ const weights=[['light','heavy','medium','heavy'],['medium','heavy','medium','light'],['heavy','heavy','medium','light'],['medium','heavy','medium','light'],['light','medium','heavy','medium'],['medium','heavy','medium','heavy']];
+ const materials=[['mixed','metal','mixed','mixed'],['metal','metal','metal','metal'],['metal','metal','metal','mixed'],['mixed','metal','metal','metal'],['mixed','metal','metal','mixed'],['metal','mixed','metal','mixed']];
+ THEMES.forEach((t,n)=>{
+  t.suspects.forEach((p,i)=>{p.traits={hand:(i+n)%2?'right':'left',hair:['grey','brown','black','blond'][(i+n)%4],eyes:(i+Math.floor(n/2))%4<2?'blue':'brown'};});
+  t.weapons.forEach((w,i)=>{w.traits={weight:weights[n][i],material:materials[n][i]};});
+ });
+ function details(item){return Object.entries(item.traits||{}).map(([key,value])=>TRAITS[key][value]);}
+ return {list:THEMES,get,traits:TRAITS,details};
+
 });

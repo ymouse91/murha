@@ -120,3 +120,5 @@ button{touch-action:manipulation}
 @media(max-width:900px){.intro-story .case-landscape{max-width:460px;margin-top:18px}}
 
 .folder-choice:disabled{opacity:.45;border-style:dashed;box-shadow:none}
+
+.solo-reference-columns .item-traits{display:flex;flex-wrap:wrap;gap:4px 8px;margin-top:6px;line-height:1.6}.item-traits>span{display:inline-block;border:1px solid #cbbb8d;border-radius:3px;padding:1px 5px;font-size:11px;overflow-wrap:normal}

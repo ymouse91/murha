@@ -18,8 +18,10 @@ const M=require('../engine.js'),S=require('../solo-engine.js'),root=path.resolve
     const solo=JSON.parse(await page.evaluate(()=>localStorage.getItem('murha-solo-v1')));assert.equal(solo.themeId,t.id);
     await page.getByRole('button',{name:'Anna yksi vihje',exact:true}).tap();assert.equal(await page.locator('.solo-hints p').count(),1);
     await page.reload();assert.equal(await page.locator('.game-heading h1').innerText(),t.title);
+    await page.locator('.solo-reference summary').tap();assert.equal(await page.locator('.item-traits>span').count(),20);
     for(const [width,height]of [[320,780],[390,844],[768,1024],[820,1180],[834,1194],[1024,1366],[1024,768],[1180,820],[1366,1024]]){
      await page.setViewportSize({width,height});
+     const traitOverflow=await page.locator('.item-traits>span').evaluateAll(nodes=>nodes.some(n=>{const r=n.getBoundingClientRect();return r.left<0||r.right>innerWidth}));assert.equal(traitOverflow,false,'clipped traits '+t.id+' '+width);
      // Inspect every tab on narrow screens, all three panels on wide screens.
      for(let g=0;g<3;g++){
       const tab=page.locator(`[data-action="solo-tab"][data-value="${g}"]`);if(await tab.isVisible())await tab.tap();

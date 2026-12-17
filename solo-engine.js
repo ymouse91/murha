@@ -7,6 +7,7 @@
  function shuffle(a,random){const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;}
  function value(model,a,x,b){if(a==='suspect')return model[b][x];const suspect=model[a].indexOf(x);return b==='suspect'?suspect:model[b][suspect];}
  function holds(model,c){
+  if(c.kind==='attribute')return c.members.includes(value(model,c.a,c.x,c.b))===c.yes;
   if(c.kind==='together')return model.place[c.suspect]===c.place&&value(model,'weapon',c.weapon,'place')===c.place;
   if(c.kind==='separate')return model.place[c.suspect]!==value(model,'weapon',c.weapon,'place');
   if(c.kind==='indirect')return c.form==='person'?model.weapon[c.suspect]===c.weapon:value(model,'place',c.place,'weapon')===c.weapon;
@@ -28,6 +29,20 @@
    if(atom.a==='weapon')return `${C.WEAPONS[atom.x].name} ${C.WEAPONS[atom.x].plural?'olivat':'oli'} ${C.PLACES[atom.y].inside}`;
    return `${C.SUSPECTS[atom.y].name} oli ${C.PLACES[atom.x].inside}`;
   };
+  if(c.kind==='attribute'){
+   const personWords={hand:{left:'vasenkätinen',right:'oikeakätinen'},hair:{grey:'harmaahiuksinen',brown:'ruskeahiuksinen',black:'mustahiuksinen',blond:'vaaleahiuksinen'},eyes:{blue:'sinisilmäinen',brown:'ruskeasilmäinen'}};
+   const weaponWords={weight:{light:['kevyen','kevyttä'],medium:['keskipainoisen','keskipainoista'],heavy:['raskaan','raskasta']},material:{metal:['pääosin metallisen','pääosin metallista'],mixed:['useasta materiaalista valmistetun','useasta materiaalista valmistettua']}};
+   let text;
+   if(c.b==='suspect'){
+    const subject=c.a==='place'?`${C.PLACES[c.x].inside} nähty henkilö`:`Henkilö, jonka mukana ${C.WEAPONS[c.x].plural?'olivat':'oli'} ${C.WEAPONS[c.x].name.toLowerCase()},`;
+    text=`${subject} ${c.yes?'oli':'ei ollut'} ${personWords[c.trait][c.traitValue]}.`;
+   }else{
+    const words=weaponWords[c.trait][c.traitValue];
+    text=c.a==='suspect'?`${C.SUSPECTS[c.x].name} ${c.yes?'toi mukanaan':'ei tuonut mukanaan'} ${words[c.yes?0:1]} ${c.yes?'aseen':'asetta'}.`:`${C.PLACES[c.x].from} ${c.yes?'löytyi':'ei löytynyt'} ${words[1]} asetta.`;
+    if(c.a==='place'&&c.yes){const name={weight:{light:'kevyt',medium:'keskipainoinen',heavy:'raskas'},material:{metal:'pääosin metallinen',mixed:'useasta materiaalista valmistettu'}};text=`${C.PLACES[c.x].from} löytyi ${name[c.trait][c.traitValue]} ase.`;}
+   }
+   return text.charAt(0).toUpperCase()+text.slice(1);
+  }
   if(c.kind==='xor')return `Näistä väitteistä täsmälleen toinen on tosi: ”${statement(c.left)}”; ”${statement(c.right)}”.`;
   if(c.kind==='implies')return `Ehtovihje: jos väite ”${statement(c.left)}” on tosi, myös väite ”${statement(c.right)}” on tosi.`;
   if(c.kind==='notTwo'){
@@ -173,39 +188,23 @@
    }
    for(let weapon=0;weapon<4;weapon++)candidates.push({kind:'indirect',form:'place',weapon,place:value(target,'weapon',weapon,'place')});
   }
-  if(level==='hard'){
-   const atoms=candidates.filter(c=>c.kind==='pair').map(c=>({...c,yes:true}));
-   const truths=atoms.filter(c=>holds(target,c)),falsehoods=atoms.filter(c=>!holds(target,c));
-   for(const left of atoms){
-    const rights=holds(target,left)?truths:falsehoods;
-    for(const right of shuffle(rights.filter(r=>r.a!==left.a||r.x!==left.x||r.y!==left.y),random).slice(0,2)){
-     const c={kind:'implies',left,right};
-     if(MODELS.some(model=>!holds(model,c)))candidates.push(c);
+  if(level!=='easy')for(const [type,items] of [['suspect',theme.suspects],['weapon',theme.weapons]]){
+   for(const trait of Object.keys(items[0].traits))for(const traitValue of new Set(items.map(item=>item.traits[trait]))){
+    const members=items.flatMap((item,i)=>item.traits[trait]===traitValue?[i]:[]);
+    // Shared properties are useful for chains of reasoning; properties common
+    // to everyone (or no one) reveal nothing and are never offered as clues.
+    if(members.length===4||(level==='hard'&&members.length!==2))continue;
+    for(const a of type==='suspect'?['weapon','place']:['suspect','place'])for(let x=0;x<4;x++){
+     candidates.push({kind:'attribute',a,b:type,x,trait,traitValue,members,yes:members.includes(value(target,a,x,type))});
     }
    }
   }
-  // A hard clue must not collapse because one other clue already settles an
-  // embedded statement. Compare meanings, so paraphrases and bijection-based
-  // exclusions are caught too, not just identical pair objects.
-  const modelCache=new WeakMap(),shortcutCache=new WeakMap();
-  const modelsFor=c=>{if(!modelCache.has(c))modelCache.set(c,MODELS.filter(m=>holds(m,c)));return modelCache.get(c);};
-  const compound=c=>c.kind==='xor'||c.kind==='implies';
-  const settles=(source,atom)=>{
-   let cache=shortcutCache.get(source);if(!cache){cache=new WeakMap();shortcutCache.set(source,cache);}
-   if(!cache.has(atom)){
-    const models=modelsFor(source),first=holds(models[0],atom);
-    cache.set(atom,models.every(m=>holds(m,atom)===first));
-   }
-   return cache.get(atom);
-  };
-  const shortcut=(complex,source)=>compound(complex)&&(settles(source,complex.left)||settles(source,complex.right));
-  const compatible=(c,cs)=>!shortcut(c,c)&&cs.every(other=>!shortcut(c,other)&&!shortcut(other,c));
-  const family=c=>c.kind==='pair'?(c.yes?'positive':'negative'):c.kind;
-  const count=cs=>cs.reduce((n,c)=>{n[family(c)]++;return n;},{positive:0,negative:0,either:0,together:0,notTwo:0,separate:0,indirect:0,xor:0,implies:0});
+  const family=c=>c.kind==='pair'?(c.yes?'positive':'negative'):c.kind==='attribute'?(c.b==='suspect'?'personTrait':'weaponTrait'):c.kind;
+  const count=cs=>cs.reduce((n,c)=>{n[family(c)]++;return n;},{positive:0,negative:0,either:0,together:0,notTwo:0,separate:0,indirect:0,xor:0,implies:0,personTrait:0,weaponTrait:0});
   // Each case uses a small selection of clue families, rather than letting the
   // much larger pools of disjunctions and compound statements dominate the file.
   const extras=shuffle(['notTwo','separate','indirect','either'],random);
-  const wanted=level==='easy'?[]:level==='hard'?['implies',extras[0],extras[1]]:['together',extras[0],extras[1]];
+  const wanted=level==='easy'?[]:level==='hard'?['personTrait','weaponTrait',extras[0],extras[1]]:['together',random()<.5?'personTrait':'weaponTrait',extras[0]];
   let clues=[],bestScore=Infinity;
   for(let attempt=0;attempt<128;attempt++){
    let remaining=MODELS,chosen=[],stuck=false;
@@ -213,7 +212,7 @@
    while(remaining.length>1){
     const n=count(chosen),groups=shuffle(['positive','negative',...wanted],random);
     groups.sort((a,b)=>{
-     const priority=g=>level==='hard'&&g==='implies'&&!n[g]?-1:n[g];
+     const priority=g=>level==='hard'&&['personTrait','weaponTrait'].includes(g)&&!n[g]?-1:n[g];
      return priority(a)-priority(b);
     });
     let found=false;
@@ -221,7 +220,7 @@
      if(!['positive','negative'].includes(group)&&n[group]>=1)continue;
      for(const c of pool.filter(c=>family(c)===group&&!chosen.includes(c))){
       const next=remaining.filter(model=>holds(model,c));
-      if(next.length<remaining.length&&compatible(c,chosen)){chosen.push(c);remaining=next;found=true;break;}
+      if(next.length<remaining.length){chosen.push(c);remaining=next;found=true;break;}
      }
      if(found)break;
     }
