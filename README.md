@@ -40,7 +40,9 @@ Vihjeiden sanamuodot vaihtelevat: esine esimerkiksi löytyi, havaittiin tai oli 
 
 Ruudukko ja vapaat muistiinpanot tallentuvat automaattisesti. Vihjeitä voi merkitä käsitellyiksi tarkistuslistassa. Lisävihje paljastaa yhden varman ruutumerkinnän, korjaa ensin mahdollisen ristiriitaisen muistiinpanon ja kirjautuu vihjelaskuriin. Syytöksessä ei tarvitse nimetä kansiota. Väärä syytös sallii uuden yrityksen, ja ratkaisu voidaan myös paljastaa erillisellä vahvistuksella. Ruudukon ei tarvitse olla täytetty, jos osaat ratkaista murhan.
 
-Tallennusavain on `murha-solo-v1`. Moninpelin `murha-save-v1` säilyy erillisenä. Yksinpelin toiminta ja iPad-näkymät on testattu Chromiumilla ja WebKitillä. Generaattorin testi tarkistaa 400 tapausta myös erillisellä ratkaisujen laskennalla.
+Tallennusavain on `murha-solo-v1`. Moninpelin `murha-save-v1` säilyy erillisenä. Yksinpelin toiminta ja iPad-näkymät on testattu Chromiumilla ja WebKitillä. Generaattorin testi tarkistaa 600 tapausta myös erillisellä ratkaisujen laskennalla.
+
+Yksinpelin iPad-vaakanäkymässä kolme päättelyruudukkoa muodostavat L:n: kaksi ylhäällä ja kolmas vasemmalla alhaalla. Oikeassa alakulmassa on erikseen vieritettävä vihje- ja ominaisuuspaneeli. Kosketusruudut ovat vähintään 44 × 44 pikseliä. Pystynäkymässä ruudukoita vaihdetaan välilehdillä. `node test/landscape.test.cjs` tarkistaa kaikki kuusi tapausta, suojareunukset, nimilaput ja kosketustoiminnot neljässä vaakanäyttökoossa Chromiumilla ja WebKitillä.
 
 Yksinpelin testit:
 

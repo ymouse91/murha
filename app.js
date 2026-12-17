@@ -178,11 +178,19 @@ function syncPublicNotes() {
   state.players.forEach(p => state.board.forEach((g, x) => g.forEach((v, y) => { if (v !== null) p.notes[x][y] = v; })));
 }
 function render() {
+  const previousClues = app.querySelector('.solo-clue-panel');
+  const clueView = previousClues ? { id: previousClues.dataset.caseId, top: previousClues.scrollTop, reference: !!previousClues.querySelector('.solo-reference')?.open, brief: !!previousClues.querySelector('.solo-brief')?.open } : null;
   pressedControl = null;
   keyboardControl = null;
   M = window.Murha.forTheme(showMenu || (!state && !soloActive) ? selectedTheme : soloActive ? solo?.themeId : state?.themeId);
   syncPublicNotes();
   app.innerHTML = (showMenu ? setup() : soloActive ? window.MurhaSoloUI.render(solo, { icon, esc, topbar }) : !state ? setup() : state.phase === 'finished' ? finish() : !unlocked ? gate() : state.phase.startsWith('initial') ? initialScreen() : game()) + renderModal();
+  const nextClues = app.querySelector('.solo-clue-panel');
+  if (clueView && nextClues?.dataset.caseId === clueView.id) {
+    nextClues.querySelector('.solo-reference').open = clueView.reference;
+    nextClues.querySelector('.solo-brief').open = clueView.brief;
+    nextClues.scrollTop = clueView.top;
+  }
   if (modal) requestAnimationFrame(() => app.querySelector('.modal button, .modal select')?.focus());
 }
 // Bind a grid click to the exact DOM button on which a NEW gesture began.
